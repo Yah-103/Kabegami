@@ -46,7 +46,6 @@
 | Pilih layar | Klik nomor layar di bawah |
 | Jalan otomatis saat PC menyala | Roda gigi → **Jalankan saat Windows mulai** |
 | Sembunyikan jendela | Tombol **−** (wallpaper tetap jalan) |
-| Keluar | Tombol **x** di kanan atas |
 
 **Format yang didukung:** MP4, MKV, WebM, MOV, AVI, WMV, GIF, dan format lain yang bisa dibuka Windows.
 
