@@ -1,0 +1,30 @@
+// What Windows shows about the exe. The version comes from Cargo.toml, see
+// build.rs.
+
+1 ICON "app.ico"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "YourFML"
+            VALUE "FileDescription", "Kabegami"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "LegalCopyright", "Copyright (c) 2026 YourFML. MIT License."
+            VALUE "OriginalFilename", "kabegami.exe"
+            VALUE "ProductName", "Kabegami"
+            VALUE "ProductVersion", VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END

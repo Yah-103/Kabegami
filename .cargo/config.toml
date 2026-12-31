@@ -1,0 +1,9 @@
+[target.'cfg(target_env = "msvc")']
+rustflags = [
+    # Link the C runtime into the exe, so it runs on a fresh Windows without
+    # installing the "Visual C++ Redistributable" first.
+    "-C", "target-feature=+crt-static",
+    # Control Flow Guard: Windows checks every jump through a pointer, so a
+    # damaged one cannot lead to a place of an attacker's choice.
+    "-C", "control-flow-guard=yes",
+]

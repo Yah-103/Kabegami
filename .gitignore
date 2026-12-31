@@ -1,0 +1,6 @@
+/target
+/release
+/internal
+*.log
+__pycache__/
+*.local.md
