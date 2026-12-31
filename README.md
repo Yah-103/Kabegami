@@ -37,7 +37,8 @@
 > File exe belum ditandatangani, jadi Windows mungkin memberi peringatan. Klik **More info → Run anyway**.
 
 ## 🎮 Cara pakai
-
+| | |
+|---|---|
 | Tambah wallpaper | Klik **+** atau seret file ke jendela |
 | Ganti wallpaper | Klik gambarnya |
 | Hapus | Klik **x** di pojok gambar |
@@ -70,3 +71,9 @@ Matikan <b>Jalankan saat Windows mulai</b>, keluar dari aplikasi, hapus exe-nya,
 ## 📄 Lisensi
 
 Dirilis dengan [lisensi MIT](LICENSE).
+
+<div align="center">
+
+Dibuat oleh **YourFML** 💙
+
+</div>
