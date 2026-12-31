@@ -70,9 +70,3 @@ Matikan <b>Jalankan saat Windows mulai</b>, keluar dari aplikasi, hapus exe-nya,
 ## 📄 Lisensi
 
 Dirilis dengan [lisensi MIT](LICENSE).
-
-<div align="center">
-
-Dibuat oleh **YourFML** 💙
-
-</div>
