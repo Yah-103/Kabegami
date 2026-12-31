@@ -38,8 +38,6 @@
 
 ## 🎮 Cara pakai
 
-| Mau apa? | Caranya |
-|---|---|
 | Tambah wallpaper | Klik **+** atau seret file ke jendela |
 | Ganti wallpaper | Klik gambarnya |
 | Hapus | Klik **x** di pojok gambar |
@@ -50,12 +48,6 @@
 **Format yang didukung:** MP4, MKV, WebM, MOV, AVI, WMV, GIF, dan format lain yang bisa dibuka Windows.
 
 ## 💬 Tanya jawab
-
-<details>
-<summary><b>Kok tidak ada suaranya?</b></summary>
-
-Sengaja. Wallpaper tidak seharusnya berisik.
-</details>
 
 <details>
 <summary><b>Video aslinya boleh dihapus?</b></summary>
@@ -74,16 +66,6 @@ Untuk video HEVC atau AV1, pasang codec-nya dari Microsoft Store.
 
 Matikan <b>Jalankan saat Windows mulai</b>, keluar dari aplikasi, hapus exe-nya, lalu hapus folder <code>%LOCALAPPDATA%\Kabegami</code>.
 </details>
-
-## 🛠️ Build sendiri
-
-Pasang [Rust](https://rustup.rs) dan **Desktop development with C++** dari Visual Studio, lalu:
-
-```powershell
-cargo build --release
-```
-
-Hasilnya ada di `target\release\kabegami.exe`.
 
 ## 📄 Lisensi
 
