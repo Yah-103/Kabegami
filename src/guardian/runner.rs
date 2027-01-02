@@ -205,6 +205,16 @@ impl Runner {
         self.recovery.has_given_up()
     }
 
+    /// The newest thing that this runner was asked to show.
+    pub fn scene(&self) -> Option<&Scene> {
+        self.player.as_ref().map(|player| &player.scene)
+    }
+
+    /// True if nothing more is coming: the newest player can be seen.
+    pub fn is_settled(&self) -> bool {
+        self.player.as_ref().is_some_and(Player::is_showing)
+    }
+
     /// Since when this copy can be seen, if it is the newest one.
     pub fn shows(&self, copy: u32) -> Option<Instant> {
         self.player.as_ref().filter(|player| player.scene.copy == copy).and_then(|player| player.showing_since)

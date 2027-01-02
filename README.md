@@ -22,7 +22,7 @@
 |---|---|
 | 🪶 **Enteng** | Video disiapkan sekali, lalu diputar langsung oleh kartu grafis. |
 | 😴 **Tahu diri** | Berhenti sendiri saat desktop tertutup, main game full screen, layar terkunci, atau mode hemat baterai. |
-| 🖥️ **Multi layar** | Nyalakan atau matikan wallpaper di tiap layar. |
+| 🖥️ **Multi layar** | Tiap layar bisa punya wallpaper sendiri, dan diingat walau monitornya dicabut. |
 | 🔒 **Privat** | Tidak pernah tersambung ke internet. |
 | 🌙 **Biru gelap** | Tampilan kalem yang enak dilihat. |
 | 🇮🇩 **Bahasa Indonesia** | Bisa ganti ke English dari ikon di samping jam. |
@@ -42,7 +42,8 @@
 | Tambah wallpaper | Klik **+** atau seret file ke jendela |
 | Ganti wallpaper | Klik gambarnya |
 | Hapus | Klik **x** di pojok gambar |
-| Pilih layar | Klik nomor layar di bawah |
+| Nyalakan/matikan layar | Klik nomor layar di bawah |
+| Wallpaper beda tiap layar | Klik kanan gambarnya, pilih layar |
 | Jalan otomatis saat PC menyala | Roda gigi → **Jalankan saat Windows mulai** |
 | Sembunyikan jendela | Tombol **−** (wallpaper tetap jalan) |
 

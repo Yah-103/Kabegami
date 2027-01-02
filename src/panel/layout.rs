@@ -61,7 +61,7 @@ const DELETE_BUTTON: i32 = 26;
 /// Width and height.
 const SCREEN_CHIP: (i32, i32) = (28, 18);
 /// Width and height. Just narrow enough for the smallest window.
-const SETTINGS: (i32, i32) = (200, 168);
+const SETTINGS: (i32, i32) = (200, 184);
 
 /// Converts lengths to the pixels of a screen with `dpi` dots per inch.
 #[derive(Clone, Copy)]
@@ -118,7 +118,7 @@ pub fn arrange(contents: &Contents, room: Size, scale: Scale) -> Layout {
         };
         check_box = Some((Item::StartWithWindows, line(4, 4, 32)));
         memory = line(12, 40, 20);
-        help = line(12, 68, 92);
+        help = line(12, 68, 108);
         bottom = settings.bottom;
     }
     let footer = Rect::at(0, bottom, width, px(FOOTER));

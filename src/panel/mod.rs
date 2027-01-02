@@ -8,6 +8,7 @@
 mod canvas;
 mod drop;
 mod layout;
+mod menu;
 mod picker;
 mod settings;
 mod theme;
@@ -182,6 +183,11 @@ impl Handler for Panel {
             WM_LBUTTONUP => {
                 if let Some(item) = self.item_at(lparam) {
                     self.click(window, item);
+                }
+            }
+            WM_RBUTTONUP => {
+                if let Some(item) = self.item_at(lparam) {
+                    self.choose_screen(window, item);
                 }
             }
             WM_DROPFILES => {
@@ -363,12 +369,40 @@ impl Panel {
         }
     }
 
+    /// The menu of a wallpaper: which screen should show it?
+    fn choose_screen(&self, window: HWND, item: Item) {
+        let (Item::Wallpaper(wallpaper) | Item::Delete(wallpaper)) = item else { return };
+        // Nothing may stay borrowed while the menu is open, it lets messages in.
+        let (entries, ids) = {
+            let view = self.view.borrow();
+            let chosen = view.library.chosen_screens(&view.screens);
+            let shows_it = |screen| chosen.contains(screen) && view.library.wallpaper_on(&screen.id) == Some(wallpaper);
+            let text = view.words().show_on;
+            let entries: Vec<(String, bool)> = view
+                .screens
+                .iter()
+                .enumerate()
+                .map(|(number, screen)| (text.replace("{}", &(number + 1).to_string()), shows_it(screen)))
+                .collect();
+            let ids: Vec<String> = view.screens.iter().map(|screen| screen.id.clone()).collect();
+            (entries, ids)
+        };
+        // With a single screen there is nothing to choose.
+        if ids.len() < 2 {
+            return;
+        }
+        if let Some(id) = menu::ask(window, &entries).and_then(|number| ids.get(number)) {
+            Letter::ShowOn { wallpaper, screen: id.into() }.send(self.guardian);
+        }
+    }
+
     fn press_key(&self, window: HWND, key: VIRTUAL_KEY) -> Option<LRESULT> {
         let focus = self.view.borrow().focus;
         match (key, focus) {
             (VK_ESCAPE, _) => self.click(window, Item::Hide),
             (VK_RETURN | VK_SPACE, Some(item)) => self.click(window, item),
             (VK_DELETE, Some(Item::Wallpaper(id))) => self.click(window, Item::Delete(id)),
+            (VK_APPS, Some(item)) => self.choose_screen(window, item),
             (VK_RIGHT | VK_DOWN, _) => self.move_focus(window, 1),
             (VK_LEFT | VK_UP, _) => self.move_focus(window, -1),
             (VK_TAB, _) => {

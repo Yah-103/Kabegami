@@ -155,7 +155,7 @@ pub fn run(show: Show) -> std::result::Result<(), Trouble> {
 fn open_window(show: &Show, areas: &[Rect]) -> Result<(HWND, Arc<Remote>)> {
     let layer = Layer::find()?;
     let remote = Arc::new(Remote::new()?);
-    let still = if show.position == 0 { None } else { still::show(&layer, areas).ok() };
+    let still = if show.position == 0 { None } else { still::show(&layer, areas, show.wallpaper).ok() };
     let window = window::create(
         Look {
             class: w!("KabegamiStage"),
@@ -347,7 +347,7 @@ impl Performance {
         let position = pack.last_keyframe();
         pack.resume_at(position).map_err(bad_pack)?;
         paint_next(pack, decoder)?;
-        still::save(gpu, decoder.picture(), &header)?;
+        still::save(gpu, decoder.picture(), &header, self.wallpaper)?;
         post(self.guardian, PLAYER_ASLEEP, self.window.0 as usize, position as isize);
         Ok(())
     }

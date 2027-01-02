@@ -81,13 +81,20 @@ pub enum Letter {
     Add(OsString),
     /// Switch the wallpaper on this screen on or off.
     ToggleScreen(OsString),
+    /// Give one screen this wallpaper.
+    ShowOn { wallpaper: u32, screen: OsString },
 }
 
 impl Letter {
     pub fn send(&self, to: HWND) {
         let (kind, text) = match self {
-            Self::Add(path) => (1, path),
-            Self::ToggleScreen(id) => (2, id),
+            Self::Add(path) => (1, path.clone()),
+            Self::ToggleScreen(id) => (2, id.clone()),
+            Self::ShowOn { wallpaper, screen } => {
+                let mut text = OsString::from(format!("{wallpaper} "));
+                text.push(screen);
+                (3, text)
+            }
         };
         let mut text: Vec<u16> = text.encode_wide().collect();
         let envelope = COPYDATASTRUCT {
@@ -123,6 +130,10 @@ impl Letter {
         match envelope.dwData {
             1 => Some(Self::Add(text)),
             2 => Some(Self::ToggleScreen(text)),
+            3 => {
+                let (wallpaper, screen) = text.to_str()?.split_once(' ')?;
+                Some(Self::ShowOn { wallpaper: wallpaper.parse().ok()?, screen: screen.into() })
+            }
             _ => None,
         }
     }
@@ -146,6 +157,8 @@ mod tests {
         let path = r"D:\مقاطع\بحر هادي.mp4";
         assert_eq!(receive(1, &bytes_of(path)), Some(Letter::Add(path.into())));
         assert_eq!(receive(2, &bytes_of("screen")), Some(Letter::ToggleScreen("screen".into())));
+        let show = Letter::ShowOn { wallpaper: 7, screen: "screen".into() };
+        assert_eq!(receive(3, &bytes_of("7 screen")), Some(show));
         // At an odd address, and with half a letter at the end.
         let odd = [&[0][..], &bytes_of("sea"), &[7]].concat();
         assert_eq!(receive(1, &odd[1..]), Some(Letter::Add("sea".into())));
@@ -155,6 +168,7 @@ mod tests {
     fn strange_letters_are_thrown_away() {
         assert_eq!(receive(1, &[]), None);
         assert_eq!(receive(3, &bytes_of("sea")), None);
+        assert_eq!(receive(4, &bytes_of("sea")), None);
         assert_eq!(receive(1, &vec![b'a'; 70_000]), None);
         assert_eq!(receive(1, &bytes_of("sea.mp4\nstarts with windows = yes")), None);
         assert_eq!(Letter::receive(LPARAM(0)), None);

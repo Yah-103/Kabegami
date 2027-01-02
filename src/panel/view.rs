@@ -164,7 +164,10 @@ impl View {
             Item::Delete(_) => words.remove.into(),
             Item::Screen(_) => words.screen.into(),
             Item::Settings => words.settings.into(),
-            Item::Wallpaper(id) => self.library.get(id).map(Wallpaper::name).unwrap_or_default(),
+            Item::Wallpaper(id) => {
+                let name = self.library.get(id).map(Wallpaper::name).unwrap_or_default();
+                if self.screens.len() > 1 { format!("{name}\n{}", words.right_click) } else { name }
+            }
             // Its text stands right next to it.
             Item::StartWithWindows => String::new(),
         }
@@ -253,7 +256,7 @@ impl View {
             let format = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
             canvas.text(&format!("{}%", card.percent), ring, &self.font, WHITE, format);
         }
-        if self.library.active == Some(id) {
+        if self.library.is_on_a_screen(id, &self.screens) {
             self.outline_around(canvas, place, 4, self.theme.accent);
         } else if is_hot {
             self.outline_around(canvas, place, 4, self.theme.surface_hot);
