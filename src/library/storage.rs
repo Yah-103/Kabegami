@@ -68,6 +68,9 @@ fn to_text(library: &Library) -> String {
         line("knows tray icon", "yes");
     }
     library.screens.iter().for_each(|screen| line("screen", screen));
+    for (screen, wallpaper) in &library.own {
+        line("screen wallpaper", &format!("{wallpaper} {screen}"));
+    }
     for Wallpaper { id, source, attempts } in &library.wallpapers {
         line("wallpaper", &format!("{id} {}", source.display()));
         if *attempts > 0 {
@@ -99,6 +102,13 @@ fn from_text(text: &str) -> Library {
             "language" => library.language = LanguageChoice::from_code(value),
             "knows tray icon" => library.knows_tray_icon = value == "yes",
             "screen" => library.screens.push(value.into()),
+            "screen wallpaper" => {
+                if let Some((id, screen)) = value.split_once(' ')
+                    && let Some(id) = id_from(id)
+                {
+                    library.set_own(screen, id);
+                }
+            }
             "wallpaper" => {
                 if let Some((id, source)) = value.split_once(' ')
                     && let Some(id) = id_from(id)
@@ -119,6 +129,8 @@ fn from_text(text: &str) -> Library {
     let highest = library.wallpapers.iter().map(|wallpaper| wallpaper.id).max().unwrap_or(0);
     library.last_id = library.last_id.max(highest);
     library.active = library.active.filter(|id| library.get(*id).is_some());
+    let wallpapers = &library.wallpapers;
+    library.own.retain(|(_, id)| wallpapers.iter().any(|known| known.id == *id));
     library
 }
 
@@ -133,6 +145,7 @@ mod tests {
         let id = library.add(Path::new(r"C:\Users\someone\Videos\two  spaces.webm"));
         library.begin_better_copy(id).unwrap();
         library.screens = vec![r"\\?\DISPLAY#ABC1234#5&12345678&0&UID1234#{e6f07b5f}".into()];
+        library.own = vec![(r"\\?\DISPLAY#XYZ0001#5&1&0&UID2#{e6f07b5f}".into(), id)];
         library.starts_with_windows = Some(false);
         library.language = LanguageChoice::Indonesian;
         library.knows_tray_icon = true;

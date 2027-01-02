@@ -27,6 +27,9 @@ pub struct Library {
     pub active: Option<u32>,
     /// The ids of the screens that show it. Empty means the main screen.
     screens: Vec<String>,
+    /// Screens that show another wallpaper than the active one: screen id and
+    /// wallpaper. An unplugged screen keeps its entry until it comes back.
+    own: Vec<(String, u32)>,
     /// `None` until the user decides, in the settings or in the tray menu.
     pub starts_with_windows: Option<bool>,
     pub language: LanguageChoice,
@@ -48,10 +51,10 @@ impl Wallpaper {
 }
 
 /// Deletes everything we have made for a wallpaper. That is never the user's own
-/// video. The still may show another wallpaper, but it is only ever missed for a
-/// blink.
+/// video.
 pub fn delete_files(id: u32) {
-    let files = [paths::pack_file(id), paths::unfinished_pack_file(id), paths::thumbnail_file(id), paths::still_file()];
+    let files =
+        [paths::pack_file(id), paths::unfinished_pack_file(id), paths::thumbnail_file(id), paths::still_file(id)];
     for file in files {
         let _ = std::fs::remove_file(file);
     }
@@ -116,6 +119,7 @@ impl Library {
         if self.active == Some(id) {
             self.active = Some(new);
         }
+        self.own.iter_mut().filter(|(_, own)| *own == id).for_each(|(_, own)| *own = new);
         delete_files(id);
     }
 
@@ -135,6 +139,52 @@ impl Library {
         if self.active == Some(id) {
             self.active = None;
         }
+        self.own.retain(|(_, own)| *own != id);
+    }
+
+    /// The wallpaper that belongs on this screen, if the screen is switched on.
+    pub fn wallpaper_on(&self, screen: &str) -> Option<u32> {
+        let own = self.own.iter().find(|(id, _)| id == screen).map(|(_, wallpaper)| *wallpaper);
+        own.or(self.active)
+    }
+
+    /// Whether any of the screens that are switched on should show it.
+    pub fn is_on_a_screen(&self, wallpaper: u32, connected: &[Screen]) -> bool {
+        self.chosen_screens(connected).iter().any(|screen| self.wallpaper_on(&screen.id) == Some(wallpaper))
+    }
+
+    /// Gives one screen a wallpaper of its own, and switches the screen on.
+    pub fn show_on(&mut self, screen: &str, wallpaper: u32, connected: &[Screen]) {
+        if self.get(wallpaper).is_none() || !connected.iter().any(|known| known.id == screen) {
+            return;
+        }
+        if !self.chosen_screens(connected).iter().any(|known| known.id == screen) {
+            self.toggle_screen(screen, connected);
+        }
+        self.set_own(screen, wallpaper);
+    }
+
+    /// All connected screens follow the active wallpaper again. Unplugged ones
+    /// are remembered as they were.
+    pub fn same_everywhere(&mut self, connected: &[Screen]) {
+        self.own.retain(|(id, _)| !connected.iter().any(|screen| screen.id == *id));
+    }
+
+    /// A new video did not work out. The screens get back what they showed,
+    /// given as screen id and wallpaper.
+    pub fn go_back_to(&mut self, shown: &[(String, u32)]) {
+        let Some(&(_, first)) = shown.first() else { return };
+        self.activate(first);
+        for (screen, wallpaper) in shown {
+            if self.active != Some(*wallpaper) && self.get(*wallpaper).is_some() {
+                self.set_own(screen, *wallpaper);
+            }
+        }
+    }
+
+    fn set_own(&mut self, screen: &str, wallpaper: u32) {
+        self.own.retain(|(id, _)| id != screen);
+        self.own.push((screen.into(), wallpaper));
     }
 
     /// Deletes files of wallpapers that are gone, for example because the power
@@ -142,7 +192,8 @@ impl Library {
     pub fn delete_leftovers(&self) {
         let Ok(files) = std::fs::read_dir(paths::data_folder()) else { return };
         for path in files.flatten().map(|file| file.path()) {
-            let id = path.file_stem().and_then(|name| name.to_str()).and_then(|name| name.parse().ok());
+            let name = path.file_stem().and_then(|name| name.to_str());
+            let id = name.and_then(|name| name.trim_end_matches("-still").parse().ok());
             let is_ours = path.extension().is_some_and(|ending| ending == "kwp" || ending == "part" || ending == "bmp");
             if is_ours && id.is_some_and(|id| self.get(id).is_none()) {
                 let _ = std::fs::remove_file(path);
@@ -153,7 +204,7 @@ impl Library {
     /// A wallpaper should still be there after a restart, so this is on as long
     /// as there is one, unless the user has decided for themselves.
     pub fn wants_to_start_with_windows(&self) -> bool {
-        self.starts_with_windows.unwrap_or(self.active.is_some())
+        self.starts_with_windows.unwrap_or(self.active.is_some() || !self.own.is_empty())
     }
 
     /// Which of the connected screens show the wallpaper. Always at least one.
@@ -243,6 +294,57 @@ mod tests {
             has_begun
         }));
         assert_eq!((0..10).filter(|_| library.begin_better_copy(sea).is_some()).count(), 3);
+    }
+
+    #[test]
+    fn every_screen_remembers_its_wallpaper() {
+        let both = [screen("laptop", true), screen("monitor", false)];
+        let laptop = [screen("laptop", true)];
+        let mut library = Library::default();
+        let sea = library.add(Path::new("sea.mp4"));
+        let forest = library.add(Path::new("forest.mp4"));
+        library.show_on("monitor", sea, &both);
+        assert_eq!(ids(library.chosen_screens(&both)), ["laptop", "monitor"]);
+        assert_eq!((library.wallpaper_on("laptop"), library.wallpaper_on("monitor")), (Some(forest), Some(sea)));
+
+        // Unplugged, and something else is chosen in the meantime.
+        let sky = library.add(Path::new("sky.mp4"));
+        library.same_everywhere(&laptop);
+        assert_eq!(library.wallpaper_on("laptop"), Some(sky));
+        assert_eq!(library.wallpaper_on("monitor"), Some(sea), "it is still there when plugged in again");
+
+        library.same_everywhere(&both);
+        assert_eq!(library.wallpaper_on("monitor"), Some(sky));
+    }
+
+    #[test]
+    fn a_screen_follows_its_wallpaper_to_a_better_copy_and_lets_go_when_it_is_removed() {
+        let both = [screen("laptop", true), screen("monitor", false)];
+        let mut library = Library::default();
+        let sea = library.add(Path::new("sea.mp4"));
+        let forest = library.add(Path::new("forest.mp4"));
+        library.show_on("monitor", sea, &both);
+        let better = library.begin_better_copy(sea).unwrap();
+        library.take_better_copy(sea, better);
+        assert_eq!(library.wallpaper_on("monitor"), Some(better));
+        library.remove(better);
+        assert_eq!(library.wallpaper_on("monitor"), Some(forest));
+        library.show_on("nowhere", forest, &both);
+        library.show_on("monitor", 1000, &both);
+        assert!(library.own.is_empty(), "no such screen and no such wallpaper");
+    }
+
+    #[test]
+    fn a_video_that_fails_gives_the_screens_back() {
+        let both = [screen("laptop", true), screen("monitor", false)];
+        let mut library = Library::default();
+        let sea = library.add(Path::new("sea.mp4"));
+        let forest = library.add(Path::new("forest.mp4"));
+        let broken = library.add(Path::new("broken.mp4"));
+        library.remove(broken);
+        library.go_back_to(&[("laptop".into(), sea), ("monitor".into(), forest)]);
+        library.show_on("monitor", forest, &both);
+        assert_eq!((library.wallpaper_on("laptop"), library.wallpaper_on("monitor")), (Some(sea), Some(forest)));
     }
 
     #[test]

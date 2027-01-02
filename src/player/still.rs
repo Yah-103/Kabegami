@@ -23,7 +23,7 @@ use windows::core::{Error, Result, w};
 const WIDTH: u32 = 1280;
 
 /// Keeps this picture for the next wake-up.
-pub fn save<'a>(gpu: &Gpu, picture: impl Iterator<Item = &'a Canvas>, header: &Header) -> Result<()> {
+pub fn save<'a>(gpu: &Gpu, picture: impl Iterator<Item = &'a Canvas>, header: &Header, wallpaper: u32) -> Result<()> {
     let size = Size { width: header.width, height: header.height };
     let description = D3D11_TEXTURE2D_DESC {
         Width: size.width,
@@ -51,7 +51,7 @@ pub fn save<'a>(gpu: &Gpu, picture: impl Iterator<Item = &'a Canvas>, header: &H
         let frame = Nv12::new(bytes, pitch, rows, size);
         let picture = frame.map(|frame| Picture::from_frame(&frame, still_size(header)));
         gpu.context.Unmap(&copy, 0);
-        picture.ok_or_else(Error::empty)?.save(&mut File::create(paths::still_file())?)?;
+        picture.ok_or_else(Error::empty)?.save(&mut File::create(paths::still_file(wallpaper))?)?;
     }
     Ok(())
 }
@@ -71,8 +71,8 @@ impl Handler for StillWindow {
 
 /// Shows the kept picture on all `screens`. Destroy the window when the real
 /// wallpaper is there.
-pub fn show(layer: &Layer, screens: &[Rect]) -> Result<HWND> {
-    let picture = Picture::load(&paths::still_file())?;
+pub fn show(layer: &Layer, screens: &[Rect], wallpaper: u32) -> Result<HWND> {
+    let picture = Picture::load(&paths::still_file(wallpaper))?;
     let still = window::create(
         Look {
             class: w!("KabegamiStill"),
@@ -88,10 +88,26 @@ pub fn show(layer: &Layer, screens: &[Rect]) -> Result<HWND> {
         // Invisible until it is painted, or it would start with a black flash.
         SetLayeredWindowAttributes(still, COLORREF(0), 0, LWA_ALPHA)?;
         layer.place(still)?;
+        keep_to(still, screens);
         paint(still, &picture, screens);
         SetLayeredWindowAttributes(still, COLORREF(0), 255, LWA_ALPHA)?;
     }
     Ok(still)
+}
+
+/// Other screens may show another wallpaper, so the window must not lie over
+/// them.
+unsafe fn keep_to(window: HWND, screens: &[Rect]) {
+    unsafe {
+        let region = CreateRectRgn(0, 0, 0, 0);
+        for screen in screens {
+            let part = CreateRectRgn(screen.left, screen.top, screen.right, screen.bottom);
+            CombineRgn(Some(region), Some(region), Some(part), RGN_OR);
+            let _ = DeleteObject(part.into());
+        }
+        // From here on the region belongs to Windows.
+        SetWindowRgn(window, Some(region), false);
+    }
 }
 
 unsafe fn paint(window: HWND, picture: &Picture, screens: &[Rect]) {

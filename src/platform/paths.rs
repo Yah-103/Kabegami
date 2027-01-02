@@ -44,6 +44,6 @@ pub fn thumbnail_file(id: u32) -> PathBuf {
 }
 
 /// The picture the wallpaper went to sleep on.
-pub fn still_file() -> PathBuf {
-    data_folder().join("still.bmp")
+pub fn still_file(id: u32) -> PathBuf {
+    data_folder().join(format!("{id}-still.bmp"))
 }
