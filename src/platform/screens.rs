@@ -80,9 +80,16 @@ fn frequency(display: &[u16; 32]) -> u32 {
 
 /// The lasting name of the monitor behind a `\\.\DISPLAYn` name.
 fn device_path(display: &[u16; 32]) -> String {
+    // Windows can list several monitors for one output, among them ones that
+    // are not in use. Take the active one, or the first if none says so.
     let mut device = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
-    let found = unsafe {
-        EnumDisplayDevicesW(PCWSTR(display.as_ptr()), 0, &mut device, EDD_GET_DEVICE_INTERFACE_NAME).as_bool()
+    let mut ask = |index| unsafe {
+        EnumDisplayDevicesW(PCWSTR(display.as_ptr()), index, &mut device, EDD_GET_DEVICE_INTERFACE_NAME).as_bool()
+            && device.StateFlags.0 & DISPLAY_DEVICE_ACTIVE.0 != 0
+    };
+    let found = (0..16).any(&mut ask) || {
+        ask(0);
+        device.DeviceID[0] != 0
     };
     let name: &[u16] = if found && device.DeviceID[0] != 0 { &device.DeviceID } else { display };
     let length = name.iter().position(|&c| c == 0).unwrap_or(name.len());
